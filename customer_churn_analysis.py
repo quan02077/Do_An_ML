@@ -14,20 +14,37 @@ from sklearn.tree import DecisionTreeClassifier
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.svm import SVC
 
-# 1. Doc va kham pha du lieu
+# Doc va kham pha du lieu (EDA)
 dataset = pd.read_csv("Bank Customer Churn Prediction.csv")
 
 print("Kich thuoc dataset:", dataset.shape)
 print("Gia tri bi thieu:\n", dataset.isnull().sum())
 print("Phan phoi churn:\n", dataset["churn"].value_counts())
 
+# Phan phoi nhan churn (thay ro du lieu mat can bang ~80/20)
 sns.countplot(x="churn", hue="churn", data=dataset, palette="coolwarm", legend=False)
 plt.title("Phan phoi khach hang roi bo (Churn)")
 plt.xlabel("0: O lai | 1: Roi bo")
 plt.ylabel("So luong khach hang")
 plt.show()
 
-# 2. Tien xu ly du lieu
+# Ty le roi bo theo so luong san pham su dung
+sns.countplot(x="products_number", hue="churn", data=dataset, palette="coolwarm")
+plt.title("Roi bo theo so luong san pham (products_number)")
+plt.xlabel("So san pham su dung")
+plt.ylabel("So luong khach hang")
+plt.legend(title="Churn", labels=["O lai (0)", "Roi bo (1)"])
+plt.show()
+
+# Ty le roi bo theo quoc gia
+sns.countplot(x="country", hue="churn", data=dataset, palette="coolwarm")
+plt.title("Roi bo theo quoc gia (country)")
+plt.xlabel("Quoc gia")
+plt.ylabel("So luong khach hang")
+plt.legend(title="Churn", labels=["O lai (0)", "Roi bo (1)"])
+plt.show()
+
+# Tien xu ly du lieu
 le = LabelEncoder()
 dataset["country"] = le.fit_transform(dataset["country"])
 dataset["gender"] = le.fit_transform(dataset["gender"])
@@ -35,29 +52,27 @@ dataset["gender"] = le.fit_transform(dataset["gender"])
 X = dataset.drop(["customer_id", "churn"], axis=1)
 y = dataset["churn"]
 
-# Chia 80% train, 20% test
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
 
-# Chuan hoa du lieu (dung cho Logistic Regression, KNN va SVM)
 scaler = StandardScaler()
 X_train_scaled = scaler.fit_transform(X_train)
 X_test_scaled = scaler.transform(X_test)
 
-# 3. Khai bao danh sach 6 mo hinh
+# Tao danh sach 6 mo hinh 
 models = {
-    "Random Forest": RandomForestClassifier(random_state=42),
-    "Logistic Regression": LogisticRegression(random_state=42),
+    "Random Forest": RandomForestClassifier(class_weight="balanced", random_state=42),
+    "Logistic Regression": LogisticRegression(class_weight="balanced", random_state=42),
     "Naive Bayes": GaussianNB(),
-    "Decision Tree": DecisionTreeClassifier(max_depth=5, random_state=42),
+    "Decision Tree": DecisionTreeClassifier(max_depth=5, class_weight="balanced", random_state=42),
     "KNN": KNeighborsClassifier(n_neighbors=5),
-    "SVM": SVC(kernel="rbf", random_state=42),
+    "SVM": SVC(kernel="rbf", class_weight="balanced", random_state=42),
 }
 
 ket_qua = []
 
-# 4. Chay vong lap huan luyen va danh gia tung mo hinh
+# Chay vong lap huan luyen va danh gia tung mo hinh
 for ten, model in models.items():
-    # Logistic Regression, KNN va SVM dung du lieu da scale
+
     if ten in ["Logistic Regression", "KNN", "SVM"]:
         model.fit(X_train_scaled, y_train)
         y_pred = model.predict(X_test_scaled)
@@ -65,7 +80,6 @@ for ten, model in models.items():
         model.fit(X_train, y_train)
         y_pred = model.predict(X_test)
 
-    # Tinh 4 chi so danh gia
     acc = accuracy_score(y_test, y_pred)
     prec = precision_score(y_test, y_pred)
     rec = recall_score(y_test, y_pred)
@@ -85,14 +99,13 @@ for ten, model in models.items():
         "F1 Score": f1,
     })
 
-    # Ve Confusion Matrix cho mo hinh hien tai
     cm = confusion_matrix(y_test, y_pred)
     disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=["Not Churn", "Churn"])
     disp.plot(cmap="coolwarm")
     plt.title(f"Confusion Matrix - {ten}")
     plt.show()
 
-# 5. In bang tong ket va ve bieu do so sanh 6 mo hinh
+# In bang tong ket va ve bieu do so sanh 6 mo hinh
 df_ket_qua = pd.DataFrame(ket_qua)
 print("\nBang tong ket:")
 print(df_ket_qua)
