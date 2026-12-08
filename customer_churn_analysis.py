@@ -85,7 +85,7 @@ for ten, model in models.items():
     rec = recall_score(y_test, y_pred)
     f1 = f1_score(y_test, y_pred)
 
-    print(f"\n--- {ten} ---")
+    print(f"\n{ten}")
     print("Accuracy:", acc)
     print("Precision:", prec)
     print("Recall:", rec)
@@ -109,7 +109,7 @@ for ten, model in models.items():
 df_ket_qua = pd.DataFrame(ket_qua)
 print("\nBang tong ket:")
 print(df_ket_qua)
-
+    
 df_ket_qua.set_index("Model").plot(kind="bar", figsize=(10, 5))
 plt.title("So sanh hieu nang 6 mo hinh")
 plt.ylabel("Diem so")
